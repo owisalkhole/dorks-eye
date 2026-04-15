@@ -251,10 +251,33 @@ else:
     print ("\n" + "  " + "»" * 78 + "\n")
 
 
+def load_dorks_from_txt(path):
+    """Read dorks from a text file: one dork per line; skip empty lines and # comments."""
+    path = path.strip().strip('"').strip("'")
+    dorks_list = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                dorks_list.append(line)
+    except FileNotFoundError:
+        print(f"\n[!] File not found: {path}")
+    except OSError as e:
+        print(f"\n[!] Could not read file: {e}")
+    return dorks_list
+
+
 def dorks():
     try:
-        dork = input("\n[+] Enter The Dork Search Query: ")
-        amount = int(input("[+] Enter The Number Of Websites To Display: "))
+        dork_file = input("\n[+] Path to .txt file with dorks (one per line, # starts a comment): ").strip()
+        dorks_list = load_dorks_from_txt(dork_file)
+        if not dorks_list:
+            print("[!] No dorks loaded (empty file, all comments, or read error). Exiting.")
+            sys.exit(1)
+
+        amount = int(input("[+] Enter The Number Of Websites To Display (per dork, per engine): "))
         print ("\n ")
 
         engines = []
@@ -274,27 +297,33 @@ def dorks():
             print("[!] Invalid choice, using DuckDuckGo...")
             engines = [("DuckDuckGo", "duckduckgo")]
 
-        counter = 0
-        
-        for engine_name, engine_type in engines:
-            print(f"\n[•] Searching {engine_name}...\n")
-            
-            results = search_engine(engine_type, dork, amount)
-            
-            if results:
-                for result in results:
-                    counter += 1
-                    print(f"[+]  {counter} {result}")
-                    
-                    if data.lower().startswith("y"):
-                        logger(f"{counter} {result}")
-                    
-                    time.sleep(0.1)
-            else:
-                print(f"[!] No results from {engine_name}")
-            
-            if len(engines) > 1:
-                time.sleep(2)
+        total_dorks = len(dorks_list)
+        for di, dork in enumerate(dorks_list, start=1):
+            print(f"\n{'='*60}\n[•] Dork {di}/{total_dorks}: {dork}\n{'='*60}")
+
+            counter = 0
+            for engine_name, engine_type in engines:
+                print(f"\n[•] Searching {engine_name}...\n")
+
+                results = search_engine(engine_type, dork, amount)
+
+                if results:
+                    for result in results:
+                        counter += 1
+                        print(f"[+]  {counter} {result}")
+
+                        if data.lower().startswith("y"):
+                            logger(f"[dork {di}/{total_dorks}] {counter} {result}")
+
+                        time.sleep(0.1)
+                else:
+                    print(f"[!] No results from {engine_name}")
+
+                if len(engines) > 1:
+                    time.sleep(2)
+
+            if di < total_dorks:
+                time.sleep(1)
 
     except KeyboardInterrupt:
             print ("\n")
